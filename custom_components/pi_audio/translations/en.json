@@ -9,7 +9,7 @@
         },
         "data_description": {
           "host": "Hostname or IP address of the Raspberry Pi that runs pi-audio.",
-          "port": "Port of the pi-audio server (3000 in production)."
+          "port": "Port of the pi-audio server."
         }
       }
     },

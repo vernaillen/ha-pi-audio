@@ -1,0 +1,14 @@
+{
+  "name": "ha-pi-audio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@fft-visualizer/core": "^1.0.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4"
+  }
+}

@@ -15,7 +15,7 @@ from homeassistant.components.media_player import (
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import MIN_VOLUME_DB, SOURCE_SERVICES, TRANSPORT_SERVICES
+from .const import CHAIN_VISUALIZER_DEVICES, MIN_VOLUME_DB, SOURCE_SERVICES, TRANSPORT_SERVICES
 from .coordinator import PiAudioConfigEntry, PiAudioCoordinator
 from .entity import PiAudioEntity
 
@@ -49,6 +49,7 @@ class PiAudioMediaPlayer(PiAudioEntity, MediaPlayerEntity):
     _attr_device_class = MediaPlayerDeviceClass.RECEIVER
     _attr_media_content_type = MediaType.MUSIC
     _attr_volume_step = 0.05
+    _unrecorded_attributes = frozenset({"fft_settings"})
 
     def __init__(self, coordinator: PiAudioCoordinator) -> None:
         super().__init__(coordinator)
@@ -142,6 +143,14 @@ class PiAudioMediaPlayer(PiAudioEntity, MediaPlayerEntity):
         if self._now_playing.get("positionSec") is None:
             return None
         return datetime.fromtimestamp(self._now_playing["positionAt"] / 1000, UTC)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """What the FFT visualizer card needs: the stream to open and how to draw."""
+        return {
+            "visualizer_device": CHAIN_VISUALIZER_DEVICES.get(self._chain.get("id")),
+            "fft_settings": self.coordinator.data.get("fftSettings", {}).get("settings"),
+        }
 
     async def async_select_source(self, source: str) -> None:
         await self.coordinator.async_post(
