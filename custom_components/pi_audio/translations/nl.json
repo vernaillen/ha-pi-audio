@@ -9,7 +9,7 @@
         },
         "data_description": {
           "host": "Hostnaam of IP-adres van de Raspberry Pi waarop pi-audio draait.",
-          "port": "Poort van de pi-audio-server (3000 in productie)."
+          "port": "Poort van de pi-audio-server."
         }
       }
     },
