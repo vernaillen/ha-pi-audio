@@ -851,6 +851,9 @@ function f(e = {}) {
 var p = class extends HTMLElement {
 	config;
 	container;
+	status;
+	idleReason = "";
+	connected = !1;
 	visualizer;
 	engine;
 	options = {};
@@ -872,7 +875,7 @@ var p = class extends HTMLElement {
 	set hass(e) {
 		if (!this.config) return;
 		let t = e.states[this.config.entity], n = t?.attributes.visualizer_device, r = "";
-		if (t?.state === "playing" && typeof n == "string") {
+		if (this.idleReason = t ? typeof n == "string" ? `Not playing (${t.state})` : `${this.config.entity} is not a Pi Audio media player` : `Entity ${this.config.entity} not found`, t?.state === "playing" && typeof n == "string") {
 			let e = new URL("/audio-ws", this.config.url);
 			e.protocol = e.protocol === "http:" ? "ws:" : "wss:", e.searchParams.set("device", n), e.searchParams.set("optimized", "true"), r = e.href;
 		}
@@ -886,7 +889,7 @@ var p = class extends HTMLElement {
 	connectedCallback() {
 		if (!this.shadowRoot) {
 			let e = this.attachShadow({ mode: "open" });
-			e.innerHTML = "\n        <style>\n          :host { display: block; height: 100%; }\n          ha-card { height: 100%; overflow: hidden; }\n          div { position: relative; height: 100%; min-height: 200px; }\n          canvas { display: block; }\n        </style>\n        <ha-card><div></div></ha-card>", this.container = e.querySelector("div"), this.applyHeight();
+			e.innerHTML = "\n        <style>\n          :host { display: block; height: 100%; }\n          ha-card { position: relative; height: 100%; overflow: hidden; }\n          div { position: relative; height: 100%; min-height: 200px; }\n          canvas { display: block; }\n          p {\n            position: absolute; inset: 0; margin: 0; display: flex; align-items: center; justify-content: center;\n            padding: 16px; text-align: center; color: rgba(255, 255, 255, 0.5); pointer-events: none;\n          }\n        </style>\n        <ha-card><div></div><p></p></ha-card>", this.container = e.querySelector("div"), this.status = e.querySelector("p"), this.applyHeight();
 		}
 		let t = document.createElement("canvas");
 		this.container.replaceChildren(t), this.visualizer = new e(t, {
@@ -894,6 +897,9 @@ var p = class extends HTMLElement {
 			mode: "external"
 		}), this.engine = r({
 			...c,
+			onConnectionChange: (e) => {
+				this.connected = e, this.showStatus();
+			},
 			onData: (e, t, n) => {
 				this.options.stereo ? this.visualizer?.feedData(e, t, n) : this.visualizer?.feedData(e);
 			}
@@ -920,8 +926,11 @@ var p = class extends HTMLElement {
 	syncStream = () => {
 		if (!this.engine) return;
 		let e = document.hidden ? "" : this.wantedUrl;
-		e !== this.streamUrl && (this.streamUrl = e, e ? (this.fadeFrames = 0, this.engine.connect(e)) : (this.engine.disconnect(), this.fadeFrames = u, requestAnimationFrame(this.fade)));
+		this.showStatus(), e !== this.streamUrl && (this.streamUrl = e, e ? (this.fadeFrames = 0, this.engine.connect(e)) : (this.engine.disconnect(), this.fadeFrames = u, requestAnimationFrame(this.fade)));
 	};
+	showStatus() {
+		this.status && (this.wantedUrl ? this.connected ? this.status.textContent = "" : this.status.textContent = `No connection to the audio stream at ${new URL(this.wantedUrl).host}` : this.status.textContent = this.idleReason);
+	}
 	fade = () => {
 		this.fadeFrames <= 0 || !this.visualizer || (this.fadeFrames--, this.options.stereo ? this.visualizer.feedData(l, l, l) : this.visualizer.feedData(l), requestAnimationFrame(this.fade));
 	};
