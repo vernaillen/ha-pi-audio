@@ -40,6 +40,9 @@ function toVisualizerOptions(settings: Record<string, unknown> = {}): FFTVisuali
 class PiAudioFftCard extends HTMLElement {
   private config?: CardConfig
   private container?: HTMLDivElement
+  private status?: HTMLParagraphElement
+  private idleReason = ''
+  private connected = false
   private visualizer?: FFTVisualizer
   private engine?: WebSocketFftEngine
   private options: FFTVisualizerOptions = {}
@@ -65,6 +68,9 @@ class PiAudioFftCard extends HTMLElement {
     const device = entity?.attributes.visualizer_device
 
     let url = ''
+    if (!entity) this.idleReason = `Entity ${this.config.entity} not found`
+    else if (typeof device !== 'string') this.idleReason = `${this.config.entity} is not a Pi Audio media player`
+    else this.idleReason = `Not playing (${entity.state})`
     if (entity?.state === 'playing' && typeof device === 'string') {
       const streamUrl = new URL('/audio-ws', this.config.url)
       streamUrl.protocol = streamUrl.protocol === 'http:' ? 'ws:' : 'wss:'
@@ -94,12 +100,17 @@ class PiAudioFftCard extends HTMLElement {
       root.innerHTML = `
         <style>
           :host { display: block; height: 100%; }
-          ha-card { height: 100%; overflow: hidden; }
+          ha-card { position: relative; height: 100%; overflow: hidden; }
           div { position: relative; height: 100%; min-height: 200px; }
           canvas { display: block; }
+          p {
+            position: absolute; inset: 0; margin: 0; display: flex; align-items: center; justify-content: center;
+            padding: 16px; text-align: center; color: rgba(255, 255, 255, 0.5); pointer-events: none;
+          }
         </style>
-        <ha-card><div></div></ha-card>`
+        <ha-card><div></div><p></p></ha-card>`
       this.container = root.querySelector('div')!
+      this.status = root.querySelector('p')!
       this.applyHeight()
     }
 
@@ -109,6 +120,10 @@ class PiAudioFftCard extends HTMLElement {
     this.visualizer = new FFTVisualizer(canvas, { ...this.options, mode: 'external' })
     this.engine = createWebSocketFft({
       ...FFT_OPTIONS,
+      onConnectionChange: (connected) => {
+        this.connected = connected
+        this.showStatus()
+      },
       onData: (mono, left, right) => {
         if (this.options.stereo) this.visualizer?.feedData(mono, left, right)
         else this.visualizer?.feedData(mono)
@@ -149,6 +164,7 @@ class PiAudioFftCard extends HTMLElement {
   private syncStream = () => {
     if (!this.engine) return
     const url = document.hidden ? '' : this.wantedUrl
+    this.showStatus()
     if (url === this.streamUrl) return
     this.streamUrl = url
     if (url) {
@@ -159,6 +175,14 @@ class PiAudioFftCard extends HTMLElement {
       this.fadeFrames = FADE_FRAMES
       requestAnimationFrame(this.fade)
     }
+  }
+
+  // Say why there are no bars: nothing plays, or this browser can't open the stream
+  private showStatus() {
+    if (!this.status) return
+    if (!this.wantedUrl) this.status.textContent = this.idleReason
+    else if (this.connected) this.status.textContent = ''
+    else this.status.textContent = `No connection to the audio stream at ${new URL(this.wantedUrl).host}`
   }
 
   private fade = () => {
