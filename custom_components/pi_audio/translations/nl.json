@@ -1,0 +1,30 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Verbinden met pi-audio",
+        "data": {
+          "host": "Host",
+          "port": "Poort"
+        },
+        "data_description": {
+          "host": "Hostnaam of IP-adres van de Raspberry Pi waarop pi-audio draait.",
+          "port": "Poort van de pi-audio-server (3000 in productie)."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Kan pi-audio niet bereiken op deze host en poort."
+    },
+    "abort": {
+      "already_configured": "Deze pi-audio-server is al geconfigureerd."
+    }
+  },
+  "entity": {
+    "select": {
+      "dac": {
+        "name": "DAC"
+      }
+    }
+  }
+}
